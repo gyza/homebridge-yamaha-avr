@@ -1,4 +1,4 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
@@ -10,6 +10,7 @@
 import fetch from 'node-fetch';
 import { YamahaAVRAccessory } from './accessory.js';
 import { YamahaVolumeAccessory } from './volumeAccessory.js';
+import { YamahaPowerAccessory } from './powerAccessory.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 import { YamahaPureDirectAccessory } from './pureDirectAccessory.js';
 export class YamahaAVRPlatform {
@@ -81,6 +82,9 @@ export class YamahaAVRPlatform {
             if (this.config.volumeAccessoryEnabled) {
                 yield this.createVolumeAccessory(device, zone);
             }
+            if (this.config.powerAccessoryEnabled) {
+                yield this.createPowerAccessory(device, zone);
+            }
         });
     }
     createAVRAccessory(device, zone) {
@@ -103,9 +107,26 @@ export class YamahaAVRPlatform {
                 uuid = `${uuid}_${zone}`;
             }
             uuid = this.api.hap.uuid.generate(uuid);
-            const accessory = new this.api.platformAccessory(`AVR Vol. ${zone}`, uuid, 3 /* this.api.hap.Categories.FAN */);
+            const accessory = new this.api.platformAccessory(`AVR Vol. ${zone}`, uuid, 5 /* this.api.hap.Categories.LIGHTBULB */);
             accessory.context = { device };
             new YamahaVolumeAccessory(this, accessory, zone);
+            const existingAccessory = this.platformAccessories.find((accessory) => accessory.UUID === uuid);
+            if (existingAccessory) {
+                this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [existingAccessory]);
+            }
+            this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+        });
+    }
+    createPowerAccessory(device, zone) {
+        return __awaiter(this, void 0, void 0, function* () {
+            let uuid = `${device.systemId}_${this.config.ip}_power`;
+            if (zone !== 'main') {
+                uuid = `${uuid}_${zone}`;
+            }
+            uuid = this.api.hap.uuid.generate(uuid);
+            const accessory = new this.api.platformAccessory(`AVR Power ${zone}`, uuid, 8 /* this.api.hap.Categories.SWITCH */);
+            accessory.context = { device };
+            new YamahaPowerAccessory(this, accessory, zone);
             const existingAccessory = this.platformAccessories.find((accessory) => accessory.UUID === uuid);
             if (existingAccessory) {
                 this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [existingAccessory]);
